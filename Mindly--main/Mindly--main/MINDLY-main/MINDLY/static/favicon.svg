@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Mindly favicon">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#79c6c7"/>
+      <stop offset="100%" stop-color="#e584b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="#1f1a26"/>
+  <circle cx="64" cy="64" r="44" fill="url(#bg)" opacity="0.18"/>
+  <path d="M44 37c-11 4-18 14-18 27 0 11 5 19 13 24 5 3 8 8 8 14v3h17V40c-7-3-14-4-20-3Z" fill="#79c6c7"/>
+  <path d="M84 37c11 4 18 14 18 27 0 11-5 19-13 24-5 3-8 8-8 14v3H64V40c7-3 14-4 20-3Z" fill="#e584b8"/>
+  <rect x="54" y="92" width="20" height="7" rx="3.5" fill="#fff7fb"/>
+</svg>

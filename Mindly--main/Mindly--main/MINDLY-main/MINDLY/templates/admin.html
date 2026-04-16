@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindly Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <style>
+        .admin-input,
+        .admin-select {
+            width: 100%;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(5, 8, 20, 0.72);
+            color: #e7ecff;
+            padding: 0.8rem 1rem;
+            outline: none;
+        }
+
+        .admin-input:focus,
+        .admin-select:focus {
+            border-color: rgba(0, 243, 255, 0.55);
+            box-shadow: 0 0 0 3px rgba(0, 243, 255, 0.12);
+        }
+
+        .admin-card {
+            border-radius: 1.4rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: linear-gradient(180deg, rgba(15, 22, 44, 0.82), rgba(8, 12, 28, 0.82));
+            box-shadow: 0 18px 60px rgba(5, 10, 30, 0.4);
+        }
+
+        .admin-chip {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: #cdd6f4;
+            border-radius: 999px;
+            padding: 0.55rem 0.9rem;
+        }
+
+        .admin-btn-secondary {
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            color: #e8eeff;
+            border-radius: 0.9rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .admin-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .admin-table tr:hover td {
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .admin-section {
+            display: none;
+        }
+
+        .admin-section.active {
+            display: block;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .admin-sidebar {
+            transition: transform 0.3s ease;
+        }
+
+        .admin-sidebar.closed {
+            transform: translateX(-100%);
+            position: absolute;
+            z-index: 60;
+            width: min(20rem, calc(100vw - 2rem));
+        }
+
+        .admin-sidebar.open {
+            transform: translateX(0);
+            position: absolute;
+            z-index: 60;
+            width: min(20rem, calc(100vw - 2rem));
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (min-width: 1024px) {
+            .admin-sidebar.closed,
+            .admin-sidebar.open {
+                position: sticky;
+                transform: translateX(0);
+                width: 18rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100">
+    <div class="bg-mesh"></div>
+    <div id="admin-shell" class="min-h-screen max-w-7xl mx-auto px-6 py-8">
+        <header id="admin-header" class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
+            <div>
+                <div class="flex items-center gap-3">
+                    <button id="admin-sidebar-toggle" class="lg:hidden w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center">
+                        <span class="text-xl text-neon-blue">☰</span>
+                    </button>
+                    <div>
+                        <p class="text-sm uppercase tracking-[0.28em] text-neon-blue">Mindly</p>
+                        <h1 class="text-4xl font-bold">🧠 <span class="text-gradient">Admin Panel</span></h1>
+                    </div>
+                </div>
+                <p class="text-slate-300/80 mt-2">Operations, support requests, risk monitoring, and exports.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="/" class="admin-btn-secondary">Back to site</a>
+                <button id="admin-logout" class="hidden px-4 py-2 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30">Logout</button>
+            </div>
+        </header>
+
+        <section id="login-card" class="max-w-md mx-auto admin-card glass-panel p-8 shadow-2xl relative z-10">
+            <h2 class="text-2xl font-semibold mb-5">Admin Login</h2>
+            <form id="admin-login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-slate-400 mb-2">Username</label>
+                    <input id="admin-username" type="text" required class="admin-input">
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-400 mb-2">Password</label>
+                    <input id="admin-password" type="password" required class="admin-input">
+                </div>
+                <button type="submit" class="glow-btn w-full rounded-xl px-4 py-3">Sign In</button>
+                <p id="login-error" class="hidden text-sm text-red-300"></p>
+            </form>
+            <p class="text-xs text-slate-500 mt-4">Use `ADMIN_PASSWORD_HASH` for deployment. `ADMIN_PASSWORD` remains supported for local/demo use.</p>
+        </section>
+
+        <section id="admin-app" class="hidden">
+            <div class="flex flex-col lg:flex-row gap-6">
+                <aside id="admin-sidebar" class="admin-sidebar closed w-full lg:w-72 admin-card glass-panel p-5 lg:sticky lg:top-6 h-fit">
+                    <div class="flex items-center justify-between mb-6 lg:mb-6">
+                        <div>
+                            <p class="text-xs uppercase tracking-[0.28em] text-neon-blue">Mindly Control</p>
+                            <h2 class="text-2xl font-bold mt-2">Admin Workspace</h2>
+                        </div>
+                        <button id="admin-sidebar-close" class="lg:hidden text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+                    </div>
+                    <div class="mb-6">
+                        <p class="text-sm text-slate-400 mt-2">Switch between operations views without leaving the page.</p>
+                    </div>
+                    <nav class="space-y-2">
+                        <button class="nav-link w-full text-left block p-3 rounded-lg bg-white/5 border border-white/10 text-white" data-admin-view="overview">Overview</button>
+                        <button class="nav-link w-full text-left block p-3 rounded-lg text-gray-300 hover:bg-white/5" data-admin-view="users">Users</button>
+                        <button class="nav-link w-full text-left block p-3 rounded-lg text-gray-300 hover:bg-white/5" data-admin-view="bookings">Bookings</button>
+                        <button class="nav-link w-full text-left block p-3 rounded-lg text-gray-300 hover:bg-white/5" data-admin-view="contacts">Contacts</button>
+                        <button class="nav-link w-full text-left block p-3 rounded-lg text-gray-300 hover:bg-white/5" data-admin-view="assessments">Assessments</button>
+                        <button class="nav-link w-full text-left block p-3 rounded-lg text-gray-300 hover:bg-white/5" data-admin-view="exports">Exports</button>
+                    </nav>
+                    <div class="mt-6 pt-4 border-t border-white/10 text-sm text-slate-400">
+                        Separate admin session with audit tracking.
+                    </div>
+                </aside>
+
+                <div class="flex-1 space-y-8">
+                    <section id="admin-view-overview" class="admin-section active">
+                        <div class="admin-card glass-panel p-6">
+                            <div class="mb-5">
+                                <p class="text-sm uppercase tracking-[0.22em] text-neon-blue">Overview</p>
+                                <h2 class="text-3xl font-semibold mt-2">Platform status and priority signals</h2>
+                            </div>
+                            <div class="grid gap-4 md:grid-cols-3 xl:grid-cols-5" id="metrics"></div>
+                        </div>
+                    </section>
+
+                    <section id="admin-view-users" class="admin-section">
+                        <section class="admin-card glass-panel p-6">
+                            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-semibold">Users</h2>
+                                    <p class="text-sm text-slate-400">Search users and open a full activity summary.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <input id="user-search" type="text" placeholder="Search name, username, email" class="admin-input">
+                                    <button onclick="loadUsers(1)" class="glow-btn px-4 py-2 rounded-xl">Search</button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="admin-table w-full text-left text-sm">
+                                    <thead class="text-slate-400 border-b border-slate-800">
+                                        <tr>
+                                            <th class="py-3 pr-4">Name</th>
+                                            <th class="py-3 pr-4">Username</th>
+                                            <th class="py-3 pr-4">Email</th>
+                                            <th class="py-3">Created</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="users-table"></tbody>
+                                </table>
+                            </div>
+                            <div class="flex justify-between items-center mt-4">
+                                <p id="users-page-info" class="text-sm text-slate-400"></p>
+                                <div class="flex gap-2">
+                                    <button id="users-prev" class="admin-btn-secondary">Prev</button>
+                                    <button id="users-next" class="admin-btn-secondary">Next</button>
+                                </div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section id="admin-view-bookings" class="admin-section">
+                        <section class="admin-card glass-panel p-6">
+                            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-semibold">Bookings</h2>
+                                    <p class="text-sm text-slate-400">Track intake requests and move them through an admin workflow.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <select id="booking-status-filter" class="admin-select">
+                                        <option value="">All statuses</option>
+                                        <option value="new">New</option>
+                                        <option value="contacted">Contacted</option>
+                                        <option value="scheduled">Scheduled</option>
+                                        <option value="closed">Closed</option>
+                                    </select>
+                                    <select id="booking-service-filter" class="admin-select">
+                                        <option value="">All services</option>
+                                        <option value="Therapy">Therapy</option>
+                                        <option value="Diagnosis">Diagnosis</option>
+                                        <option value="Couple's Counselling">Couple's Counselling</option>
+                                    </select>
+                                    <input id="booking-search" type="text" placeholder="Search name, email, notes" class="admin-input">
+                                    <button onclick="loadBookings(1)" class="glow-btn px-4 py-2 rounded-xl">Apply</button>
+                                </div>
+                            </div>
+                            <div id="bookings" class="grid gap-4"></div>
+                            <div class="flex justify-between items-center mt-4">
+                                <p id="bookings-page-info" class="text-sm text-slate-400"></p>
+                                <div class="flex gap-2">
+                                    <button id="bookings-prev" class="admin-btn-secondary">Prev</button>
+                                    <button id="bookings-next" class="admin-btn-secondary">Next</button>
+                                </div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section id="admin-view-contacts" class="admin-section">
+                        <section class="admin-card glass-panel p-6">
+                            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-semibold">Contact Messages</h2>
+                                    <p class="text-sm text-slate-400">Store and manage support or product inquiries.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <select id="contact-status-filter" class="admin-select">
+                                        <option value="">All statuses</option>
+                                        <option value="new">New</option>
+                                        <option value="in_progress">In Progress</option>
+                                        <option value="resolved">Resolved</option>
+                                    </select>
+                                    <input id="contact-search" type="text" placeholder="Search name, email, message" class="admin-input">
+                                    <button onclick="loadContacts(1)" class="glow-btn px-4 py-2 rounded-xl">Apply</button>
+                                </div>
+                            </div>
+                            <div id="contacts" class="grid gap-4"></div>
+                            <div class="flex justify-between items-center mt-4">
+                                <p id="contacts-page-info" class="text-sm text-slate-400"></p>
+                                <div class="flex gap-2">
+                                    <button id="contacts-prev" class="admin-btn-secondary">Prev</button>
+                                    <button id="contacts-next" class="admin-btn-secondary">Next</button>
+                                </div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section id="admin-view-assessments" class="admin-section">
+                        <section class="admin-card glass-panel p-6">
+                            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between mb-4">
+                                <div>
+                                    <h2 class="text-2xl font-semibold">Assessments</h2>
+                                    <p class="text-sm text-slate-400">Filter by risk level, date range, or user.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <select id="assessment-risk-filter" class="admin-select">
+                                        <option value="">All risks</option>
+                                        <option value="High">High</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                    <input id="assessment-search" type="text" placeholder="Search user" class="admin-input">
+                                    <button onclick="loadAssessments(1)" class="glow-btn px-4 py-2 rounded-xl">Apply</button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="admin-table w-full text-left text-sm">
+                                    <thead class="text-slate-400 border-b border-slate-800">
+                                        <tr>
+                                            <th class="py-3 pr-4">User</th>
+                                            <th class="py-3 pr-4">Date</th>
+                                            <th class="py-3 pr-4">Risk</th>
+                                            <th class="py-3 pr-4">Combined</th>
+                                            <th class="py-3 pr-4">PHQ-9</th>
+                                            <th class="py-3">GAD-7</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="assessments-table"></tbody>
+                                </table>
+                            </div>
+                            <div class="flex justify-between items-center mt-4">
+                                <p id="assessments-page-info" class="text-sm text-slate-400"></p>
+                                <div class="flex gap-2">
+                                    <button id="assessments-prev" class="admin-btn-secondary">Prev</button>
+                                    <button id="assessments-next" class="admin-btn-secondary">Next</button>
+                                </div>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section id="admin-view-exports" class="admin-section">
+                        <section class="admin-card glass-panel p-6">
+                            <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-semibold">Exports</h2>
+                                    <p class="text-sm text-slate-400">Download current admin datasets as CSV.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-3">
+                                    <button type="button" onclick="exportAdminData('users')" class="admin-chip">Export Users</button>
+                                    <button type="button" onclick="exportAdminData('bookings')" class="admin-chip">Export Bookings</button>
+                                    <button type="button" onclick="exportAdminData('assessments')" class="admin-chip">Export Assessments</button>
+                                    <button type="button" onclick="exportAdminData('contacts')" class="admin-chip">Export Contacts</button>
+                                </div>
+                            </div>
+                            <p id="export-feedback" class="text-sm text-slate-400"></p>
+                        </section>
+                    </section>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="user-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[120] p-4">
+        <div class="max-w-6xl mx-auto mt-6 admin-card p-6 max-h-[90vh] overflow-y-auto bg-slate-950/95">
+            <div class="flex items-center justify-between mb-6">
+                <h2 id="user-modal-title" class="text-2xl font-semibold">User Detail</h2>
+                <button onclick="closeUserModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div id="user-modal-content" class="space-y-6"></div>
+        </div>
+    </div>
+
+    <script>
+        const loginCard = document.getElementById('login-card');
+        const adminApp = document.getElementById('admin-app');
+        const loginForm = document.getElementById('admin-login-form');
+        const loginError = document.getElementById('login-error');
+        const logoutBtn = document.getElementById('admin-logout');
+        const adminShell = document.getElementById('admin-shell');
+        const adminHeader = document.getElementById('admin-header');
+        const adminSidebar = document.getElementById('admin-sidebar');
+        const adminSidebarToggle = document.getElementById('admin-sidebar-toggle');
+        const adminSidebarClose = document.getElementById('admin-sidebar-close');
+        const state = {
+            usersPage: 1,
+            usersTotalPages: 1,
+            bookingsPage: 1,
+            bookingsTotalPages: 1,
+            contactsPage: 1,
+            contactsTotalPages: 1,
+            assessmentsPage: 1,
+            assessmentsTotalPages: 1,
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function showAdmin() {
+            loginCard.classList.add('hidden');
+            adminApp.classList.remove('hidden');
+            logoutBtn.classList.remove('hidden');
+            adminShell.classList.remove('flex', 'items-center', 'justify-center');
+            adminHeader.classList.remove('hidden');
+            if (window.innerWidth < 1024) {
+                closeAdminSidebar();
+            }
+        }
+
+        function showLogin() {
+            loginCard.classList.remove('hidden');
+            adminApp.classList.add('hidden');
+            logoutBtn.classList.add('hidden');
+            adminShell.classList.add('flex', 'items-center', 'justify-center');
+            adminHeader.classList.add('hidden');
+        }
+
+        function riskBadgeClass(level) {
+            if (level === 'High') return 'bg-red-500/20 text-red-200 border-red-500/30';
+            if (level === 'Moderate') return 'bg-amber-500/20 text-amber-200 border-amber-500/30';
+            return 'bg-emerald-500/20 text-emerald-200 border-emerald-500/30';
+        }
+
+        function userInfoRow(label, value) {
+            return `
+                <div class="grid grid-cols-[130px_1fr] gap-3 rounded-lg bg-slate-950/70 px-4 py-3">
+                    <span class="text-slate-400">${escapeHtml(label)}</span>
+                    <span class="text-slate-100 break-words">${escapeHtml(value ?? '-')}</span>
+                </div>
+            `;
+        }
+
+        function switchAdminView(view) {
+            document.querySelectorAll('.admin-section').forEach(section => section.classList.remove('active'));
+            const target = document.getElementById(`admin-view-${view}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('[data-admin-view]').forEach(button => {
+                button.classList.remove('bg-white/5', 'border', 'border-white/10', 'text-white');
+                button.classList.add('text-gray-300');
+            });
+
+            const activeButton = document.querySelector(`[data-admin-view="${view}"]`);
+            if (activeButton) {
+                activeButton.classList.add('bg-white/5', 'border', 'border-white/10', 'text-white');
+                activeButton.classList.remove('text-gray-300');
+            }
+
+            if (window.innerWidth < 1024) {
+                closeAdminSidebar();
+            }
+        }
+
+        function openAdminSidebar() {
+            adminSidebar.classList.remove('closed');
+            adminSidebar.classList.add('open');
+        }
+
+        function closeAdminSidebar() {
+            adminSidebar.classList.remove('open');
+            adminSidebar.classList.add('closed');
+        }
+
+        function pageInfo(meta) {
+            return `Page ${meta.page} of ${meta.total_pages} • ${meta.total} total`;
+        }
+
+        async function loadOverview() {
+            const res = await fetch('/api/admin/overview');
+            if (!res.ok) {
+                showLogin();
+                return;
+            }
+            const data = await res.json();
+            showAdmin();
+            const metricEntries = [
+                ['Users', data.counts.users],
+                ['Bookings', data.counts.booking_requests],
+                ['Contacts', data.counts.contact_messages],
+                ['Assessments', data.counts.assessments],
+                ['Journals', data.counts.journals],
+                ['Habits', data.counts.habits],
+                ['Reminders', data.counts.reminders],
+            ];
+            document.getElementById('metrics').innerHTML = metricEntries.map(([label, value]) => `
+                <article class="admin-card p-5">
+                    <div class="text-xs uppercase tracking-[0.24em] text-slate-400 mb-2">${escapeHtml(label)}</div>
+                    <div class="text-3xl font-bold">${escapeHtml(value)}</div>
+                </article>
+            `).join('');
+        }
+
+        async function loadUsers(page = 1) {
+            state.usersPage = page;
+            const search = document.getElementById('user-search').value.trim();
+            const res = await fetch(`/api/admin/users?page=${page}&search=${encodeURIComponent(search)}`);
+            const data = await res.json();
+            state.usersTotalPages = data.pagination.total_pages;
+            document.getElementById('users-table').innerHTML = data.items.map(user => `
+                <tr class="border-b border-slate-900 cursor-pointer hover:bg-slate-950" onclick="openUserModal(${user.id})">
+                    <td class="py-3 pr-4 font-semibold">${escapeHtml(user.name)}</td>
+                    <td class="py-3 pr-4">${escapeHtml(user.username)}</td>
+                    <td class="py-3 pr-4">${escapeHtml(user.email)}</td>
+                    <td class="py-3">${escapeHtml(user.created_at || '-')}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="4" class="py-4 text-slate-400">No users found.</td></tr>';
+            document.getElementById('users-page-info').textContent = pageInfo(data.pagination);
+            document.getElementById('users-prev').disabled = page <= 1;
+            document.getElementById('users-next').disabled = page >= state.usersTotalPages;
+        }
+
+        async function openUserModal(userId) {
+            closeAdminSidebar();
+            const res = await fetch(`/api/admin/users/${userId}`);
+            const data = await res.json();
+            document.getElementById('user-modal-title').textContent = `${data.user.name} (@${data.user.username})`;
+            document.getElementById('user-modal-content').innerHTML = `
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div class="rounded-xl border border-slate-800 p-4"><div class="text-xs text-slate-400 mb-2">Journals</div><div class="text-2xl font-bold">${escapeHtml(data.summary.journals_count)}</div></div>
+                    <div class="rounded-xl border border-slate-800 p-4"><div class="text-xs text-slate-400 mb-2">Reminders</div><div class="text-2xl font-bold">${escapeHtml(data.summary.reminders_count)}</div></div>
+                    <div class="rounded-xl border border-slate-800 p-4"><div class="text-xs text-slate-400 mb-2">Active Habits</div><div class="text-2xl font-bold">${escapeHtml(data.summary.habits_count)}</div></div>
+                </div>
+                <div class="grid gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+                    <section class="rounded-xl border border-slate-800 p-4">
+                        <h3 class="text-lg font-semibold mb-3">Profile</h3>
+                        <div class="space-y-3 text-sm">
+                            ${userInfoRow('Name', data.user.name)}
+                            ${userInfoRow('Username', '@' + data.user.username)}
+                            ${userInfoRow('Email', data.user.email)}
+                            ${userInfoRow('DOB', data.user.date_of_birth)}
+                            ${userInfoRow('Created', data.user.created_at)}
+                            ${userInfoRow('Active Habits', data.summary.habits_count)}
+                            ${userInfoRow('Reminders', data.summary.reminders_count)}
+                        </div>
+                    </section>
+                    <section class="rounded-xl border border-slate-800 p-4">
+                        <h3 class="text-lg font-semibold mb-3">Recent Assessments</h3>
+                        <div class="space-y-3 text-sm">
+                            ${data.recent_assessments.map(item => `
+                                <div class="rounded-lg bg-slate-950 p-3">
+                                    <div class="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center mb-2">
+                                        <span>${escapeHtml(item.date)}</span>
+                                        <span class="inline-flex rounded-full border px-3 py-1 text-xs ${riskBadgeClass(item.risk_level)}">${escapeHtml(item.risk_level)}</span>
+                                    </div>
+                                    <div>Combined: ${escapeHtml(item.score)} | PHQ-9: ${escapeHtml(item.phq9_score)} | GAD-7: ${escapeHtml(item.gad7_score)}</div>
+                                    <div class="text-slate-400 mt-2">${escapeHtml(item.recommendation_note || '')}</div>
+                                </div>
+                            `).join('') || '<p class="text-slate-400">No assessments yet.</p>'}
+                        </div>
+                    </section>
+                </div>
+                <section class="rounded-xl border border-slate-800 p-4">
+                    <h3 class="text-lg font-semibold mb-3">Recent Journal Entries</h3>
+                    <div class="space-y-3 text-sm">
+                        ${data.recent_journals.map(item => `
+                            <div class="rounded-lg bg-slate-950 p-3">
+                                <div class="flex flex-col gap-1 sm:flex-row sm:justify-between mb-2">
+                                    <span>${escapeHtml(item.date)}</span>
+                                    <span>${escapeHtml(item.emotion || 'Neutral')}</span>
+                                </div>
+                                <p class="text-slate-300">${escapeHtml(item.journal_text || '')}</p>
+                            </div>
+                        `).join('') || '<p class="text-slate-400">No journal entries yet.</p>'}
+                    </div>
+                </section>
+            `;
+            document.getElementById('user-modal').classList.remove('hidden');
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.add('hidden');
+        }
+
+        async function loadBookings(page = 1) {
+            state.bookingsPage = page;
+            const status = document.getElementById('booking-status-filter').value;
+            const service = document.getElementById('booking-service-filter').value;
+            const search = document.getElementById('booking-search').value.trim();
+            const params = new URLSearchParams({ page, status, service_type: service, search });
+            const res = await fetch(`/api/admin/bookings?${params.toString()}`);
+            const data = await res.json();
+            state.bookingsTotalPages = data.pagination.total_pages;
+            document.getElementById('bookings').innerHTML = data.items.map(item => `
+                <article class="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                    <div class="flex flex-col gap-2 lg:flex-row lg:justify-between lg:items-start">
+                        <div>
+                            <h3 class="text-lg font-semibold">${escapeHtml(item.name)}</h3>
+                            <p class="text-slate-400">${escapeHtml(item.email)}</p>
+                            <p class="text-slate-400">${escapeHtml(item.phone || 'No phone number')}</p>
+                            <p class="text-sm mt-2">Service: ${escapeHtml(item.service_type)} | Mode: ${escapeHtml(item.preferred_mode || 'Not specified')} | Time: ${escapeHtml(item.preferred_time || 'Not specified')}</p>
+                            <p class="text-sm mt-2 text-slate-300">Provider: ${escapeHtml(item.provider_name || 'Not selected')} ${item.provider_role ? `<span class="text-slate-500">(${escapeHtml(item.provider_role)})</span>` : ''}</p>
+                            <p class="text-sm mt-2 text-slate-300">Location: ${escapeHtml(item.provider_address || 'Not specified')}</p>
+                            <p class="text-sm mt-2 text-slate-300">Need: ${escapeHtml(item.support_need || 'Not specified')}</p>
+                            <p class="text-sm mt-2 text-slate-300">Notes: ${escapeHtml(item.notes || 'No notes')}</p>
+                            ${item.provider_maps_url ? `<a href="${escapeHtml(item.provider_maps_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex mt-3 text-neon-blue hover:underline">Open location in Google Maps</a>` : ''}
+                        </div>
+                        <div class="text-sm text-slate-400">${escapeHtml(item.created_at)}</div>
+                    </div>
+                    <div class="grid gap-3 lg:grid-cols-[220px_1fr_auto] mt-4">
+                        <select id="booking-status-${item.id}" class="rounded-lg bg-slate-900 border border-slate-700 px-4 py-2">
+                            <option value="new" ${item.status === 'new' ? 'selected' : ''}>New</option>
+                            <option value="contacted" ${item.status === 'contacted' ? 'selected' : ''}>Contacted</option>
+                            <option value="scheduled" ${item.status === 'scheduled' ? 'selected' : ''}>Scheduled</option>
+                            <option value="closed" ${item.status === 'closed' ? 'selected' : ''}>Closed</option>
+                        </select>
+                        <input id="booking-note-${item.id}" type="text" value="${escapeHtml(item.admin_note || '')}" placeholder="Admin note" class="admin-input">
+                        <button onclick="saveBooking(${item.id})" class="glow-btn px-4 py-2 rounded-xl">Save</button>
+                    </div>
+                </article>
+            `).join('') || '<p class="text-slate-400">No booking requests found.</p>';
+            document.getElementById('bookings-page-info').textContent = pageInfo(data.pagination);
+            document.getElementById('bookings-prev').disabled = page <= 1;
+            document.getElementById('bookings-next').disabled = page >= state.bookingsTotalPages;
+        }
+
+        async function saveBooking(id) {
+            await fetch(`/api/admin/bookings/${id}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    status: document.getElementById(`booking-status-${id}`).value,
+                    admin_note: document.getElementById(`booking-note-${id}`).value
+                })
+            });
+            await Promise.all([loadOverview(), loadBookings(state.bookingsPage)]);
+        }
+
+        async function loadContacts(page = 1) {
+            state.contactsPage = page;
+            const status = document.getElementById('contact-status-filter').value;
+            const search = document.getElementById('contact-search').value.trim();
+            const params = new URLSearchParams({ page, status, search });
+            const res = await fetch(`/api/admin/contacts?${params.toString()}`);
+            const data = await res.json();
+            state.contactsTotalPages = data.pagination.total_pages;
+            document.getElementById('contacts').innerHTML = data.items.map(item => `
+                <article class="rounded-xl border border-slate-800 bg-slate-950 p-4">
+                    <div class="flex flex-col gap-2 lg:flex-row lg:justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold">${escapeHtml(item.name)}</h3>
+                            <p class="text-slate-400">${escapeHtml(item.email)}</p>
+                        </div>
+                        <div class="text-sm text-slate-400">${escapeHtml(item.created_at)}</div>
+                    </div>
+                    <p class="text-sm text-slate-300 mt-3">${escapeHtml(item.message)}</p>
+                    <div class="grid gap-3 lg:grid-cols-[220px_1fr_auto] mt-4">
+                        <select id="contact-status-${item.id}" class="rounded-lg bg-slate-900 border border-slate-700 px-4 py-2">
+                            <option value="new" ${item.status === 'new' ? 'selected' : ''}>New</option>
+                            <option value="in_progress" ${item.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="resolved" ${item.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                        <input id="contact-note-${item.id}" type="text" value="${escapeHtml(item.admin_note || '')}" placeholder="Admin note" class="admin-input">
+                        <button onclick="saveContact(${item.id})" class="glow-btn px-4 py-2 rounded-xl">Save</button>
+                    </div>
+                </article>
+            `).join('') || '<p class="text-slate-400">No contact messages found.</p>';
+            document.getElementById('contacts-page-info').textContent = pageInfo(data.pagination);
+            document.getElementById('contacts-prev').disabled = page <= 1;
+            document.getElementById('contacts-next').disabled = page >= state.contactsTotalPages;
+        }
+
+        async function saveContact(id) {
+            await fetch(`/api/admin/contacts/${id}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    status: document.getElementById(`contact-status-${id}`).value,
+                    admin_note: document.getElementById(`contact-note-${id}`).value
+                })
+            });
+            await Promise.all([loadOverview(), loadContacts(state.contactsPage)]);
+        }
+
+        async function loadAssessments(page = 1) {
+            state.assessmentsPage = page;
+            const params = new URLSearchParams({
+                page,
+                risk_level: document.getElementById('assessment-risk-filter').value,
+                search: document.getElementById('assessment-search').value.trim(),
+            });
+            const res = await fetch(`/api/admin/assessments?${params.toString()}`);
+            const data = await res.json();
+            state.assessmentsTotalPages = data.pagination.total_pages;
+            document.getElementById('assessments-table').innerHTML = data.items.map(item => `
+                <tr class="border-b border-slate-900">
+                    <td class="py-3 pr-4">${escapeHtml(item.user_name)} <span class="text-slate-500">(@${escapeHtml(item.username)})</span></td>
+                    <td class="py-3 pr-4">${escapeHtml(item.date)}</td>
+                    <td class="py-3 pr-4"><span class="inline-flex rounded-full border px-3 py-1 text-xs ${riskBadgeClass(item.risk_level)}">${escapeHtml(item.risk_level)}</span></td>
+                    <td class="py-3 pr-4">${escapeHtml(item.score)}</td>
+                    <td class="py-3 pr-4">${escapeHtml(item.phq9_score)}</td>
+                    <td class="py-3">${escapeHtml(item.gad7_score)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="py-4 text-slate-400">No assessments found.</td></tr>';
+            document.getElementById('assessments-page-info').textContent = pageInfo(data.pagination);
+            document.getElementById('assessments-prev').disabled = page <= 1;
+            document.getElementById('assessments-next').disabled = page >= state.assessmentsTotalPages;
+        }
+
+        async function exportAdminData(kind) {
+            const feedback = document.getElementById('export-feedback');
+            feedback.textContent = 'Preparing download...';
+
+            const params = new URLSearchParams();
+            if (kind === 'bookings') {
+                params.set('status', document.getElementById('booking-status-filter').value);
+                params.set('service_type', document.getElementById('booking-service-filter').value);
+                params.set('search', document.getElementById('booking-search').value.trim());
+            }
+            if (kind === 'assessments') {
+                params.set('risk_level', document.getElementById('assessment-risk-filter').value);
+                params.set('search', document.getElementById('assessment-search').value.trim());
+            }
+            if (kind === 'contacts') {
+                params.set('status', document.getElementById('contact-status-filter').value);
+                params.set('search', document.getElementById('contact-search').value.trim());
+            }
+            if (kind === 'users') {
+                params.set('search', document.getElementById('user-search').value.trim());
+            }
+
+            const query = params.toString() ? `?${params.toString()}` : '';
+            const res = await fetch(`/api/admin/export/${kind}${query}`);
+            if (!res.ok) {
+                feedback.textContent = 'Export failed. Please try again.';
+                return;
+            }
+
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `mindly-${kind}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            feedback.textContent = 'Download started.';
+        }
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            loginError.classList.add('hidden');
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('admin-username').value,
+                    password: document.getElementById('admin-password').value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                loginError.textContent = data.error || 'Unable to sign in.';
+                loginError.classList.remove('hidden');
+                return;
+            }
+            loginForm.reset();
+            await bootAdmin();
+        });
+
+        logoutBtn.addEventListener('click', async () => {
+            await fetch('/api/admin/logout', {method: 'POST'});
+            showLogin();
+        });
+
+        document.getElementById('users-prev').addEventListener('click', () => loadUsers(state.usersPage - 1));
+        document.getElementById('users-next').addEventListener('click', () => loadUsers(state.usersPage + 1));
+        document.getElementById('bookings-prev').addEventListener('click', () => loadBookings(state.bookingsPage - 1));
+        document.getElementById('bookings-next').addEventListener('click', () => loadBookings(state.bookingsPage + 1));
+        document.getElementById('contacts-prev').addEventListener('click', () => loadContacts(state.contactsPage - 1));
+        document.getElementById('contacts-next').addEventListener('click', () => loadContacts(state.contactsPage + 1));
+        document.getElementById('assessments-prev').addEventListener('click', () => loadAssessments(state.assessmentsPage - 1));
+        document.getElementById('assessments-next').addEventListener('click', () => loadAssessments(state.assessmentsPage + 1));
+        adminSidebarToggle.addEventListener('click', openAdminSidebar);
+        adminSidebarClose.addEventListener('click', closeAdminSidebar);
+        document.querySelectorAll('[data-admin-view]').forEach(button => {
+            button.addEventListener('click', () => switchAdminView(button.dataset.adminView));
+        });
+
+        async function bootAdmin() {
+            switchAdminView('overview');
+            await loadOverview();
+            await Promise.all([loadUsers(), loadBookings(), loadContacts(), loadAssessments()]);
+        }
+
+        async function checkAdminSession() {
+            const res = await fetch('/api/admin/session');
+            const data = await res.json();
+            if (data.logged_in) {
+                await bootAdmin();
+            } else {
+                showLogin();
+            }
+        }
+
+        checkAdminSession();
+    </script>
+</body>
+</html>

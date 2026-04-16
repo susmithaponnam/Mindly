@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindly | Daily Mental Wellness, Journaling, and AI Support</title>
+    <meta name="description" content="Mindly is a calm mental wellness companion for journaling, mood tracking, habits, reminders, structured self-assessment, and AI-guided emotional support." />
+    <meta name="keywords" content="mental wellness, journaling app, mood tracker, habit tracker, AI support, PHQ-9, GAD-7, mindfulness, India" />
+    <meta name="theme-color" content="#1f1a26" />
+    <meta name="apple-mobile-web-app-title" content="Mindly" />
+    <link rel="canonical" href="{{ public_base_url }}/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ public_base_url }}/" />
+    <meta property="og:title" content="Mindly | Daily Mental Wellness, Journaling, and AI Support" />
+    <meta property="og:description" content="A calm space for journaling, self-assessment, mood insights, habits, and AI-guided support." />
+    <meta property="og:image" content="{{ public_base_url }}/static/og-card.svg" />
+    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:image:alt" content="Mindly social preview card" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Mindly | Daily Mental Wellness, Journaling, and AI Support" />
+    <meta name="twitter:description" content="A calm space for journaling, self-assessment, mood insights, habits, and AI-guided support." />
+    <meta name="twitter:image" content="{{ public_base_url }}/static/og-card.svg" />
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/favicon.svg">
+    <!-- Tailwind for basic utility alignments -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for graphical analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom 3D CSS -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
+    <style>
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Sliding Sidebar */
+        #sidebar { transition: transform 0.3s ease; }
+        .sidebar-closed { transform: translateX(-100%); position: absolute; z-index: 50; height: 100%; }
+        .sidebar-open { transform: translateX(0); position: absolute; z-index: 50; height: 100%; box-shadow: 4px 0 15px rgba(0,0,0,0.5); }
+        @media (min-width: 1024px) {
+            .sidebar-closed { transform: translateX(0); position: relative; } /* always open on desktop */
+        }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .habit-grid { display: grid; grid-template-columns: 200px repeat(7, 1fr); gap: 4px; align-items: center; }
+        .habit-cell { width: 30px; height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(255,255,255,0.1); }
+        .habit-cell.complete { background: var(--neon-blue); color: black; }
+        .habit-cell.skip { background: rgba(255,255,255,0.2); color: gray; }
+        .habit-cell.fail { background: #ef4444; color: white; }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <div id="public-view" class="relative z-10">
+        <section class="landing-shell px-6 pt-8 pb-12 lg:px-10">
+            <header class="landing-nav">
+                <div class="flex items-center gap-3">
+                    <div class="landing-logo">🧠</div>
+                    <div>
+                        <h1 class="text-2xl font-extrabold text-white leading-none">Mindly</h1>
+                        <p class="text-xs uppercase tracking-[0.32em] text-white/55">Mental Wellness Companion</p>
+                    </div>
+                </div>
+                <div class="landing-nav-actions">
+                    <button class="landing-link" onclick="document.getElementById('landing-care').scrollIntoView({behavior: 'smooth'})">Approach</button>
+                    <button class="landing-link" onclick="document.getElementById('landing-faq').scrollIntoView({behavior: 'smooth'})">FAQ</button>
+                    <button class="landing-link" onclick="document.getElementById('landing-contact').scrollIntoView({behavior: 'smooth'})">Contact</button>
+                    <button class="landing-link" onclick="focusAuth('login')">Log In</button>
+                    <button class="glow-btn landing-cta" onclick="focusAuth('signup')">Start Free</button>
+                </div>
+            </header>
+
+            <section class="hero-panel glass-panel">
+                <div class="hero-copy">
+                    <div class="landing-kicker">Private support for daily mental wellbeing</div>
+                    <h2 class="hero-title">A calmer place to reflect, assess, and build better routines.</h2>
+                    <p class="hero-text">Mindly brings journaling, self-assessment, habits, and guided support into one calm daily practice.</p>
+                    <div class="hero-actions">
+                        <button class="glow-btn px-6 py-3 rounded-xl" onclick="focusAuth('signup')">Create your account</button>
+                        <button class="landing-outline-btn" onclick="document.getElementById('landing-faq').scrollIntoView({behavior: 'smooth'})">See how it works</button>
+                    </div>
+                    <div class="trust-strip">
+                        <span><i class="fas fa-lock"></i> Session-based private workspace</span>
+                        <span><i class="fas fa-brain"></i> PHQ-9 + GAD-7 screening</span>
+                        <span><i class="fas fa-seedling"></i> Habit and mood insights</span>
+                    </div>
+                    <div class="hero-editorial">
+                        <div class="editorial-rule"></div>
+                        <p>For people who want gentle structure and clearer language for what they feel.</p>
+                    </div>
+                </div>
+                <div class="hero-card-stack">
+                    <article class="hero-metric">
+                        <div class="hero-metric-label">Inside Mindly</div>
+                        <div class="hero-metric-value">5</div>
+                        <p>Core tools working together: assessment, journal, habits, reminders, and support booking.</p>
+                    </article>
+                    <article class="hero-note">
+                        <div class="landing-kicker">Built for the first conversation</div>
+                        <p>Mindly helps people notice patterns, name what is happening, and take one useful next step.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="landing-section editorial-band">
+                <div class="editorial-copy">
+                    <p class="landing-kicker">A better first layer of support</p>
+                    <h3>Not everybody is ready for therapy on day one. Many people need a quieter place to understand themselves first.</h3>
+                </div>
+                <div class="editorial-notes">
+                    <div class="editorial-note glass-panel">
+                        <span>Reflect</span>
+                        <p>Convert hard-to-name days into entries, signals, and emotional language.</p>
+                    </div>
+                    <div class="editorial-note glass-panel">
+                        <span>Stabilize</span>
+                        <p>Use reminders, routines, and recommendations to reduce friction when energy is low.</p>
+                    </div>
+                    <div class="editorial-note glass-panel">
+                        <span>Notice change</span>
+                        <p>See progress in trends instead of relying on memory shaped by the hardest day.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="landing-section">
+                <div class="section-heading">
+                    <p class="landing-kicker">What’s inside</p>
+                    <h3>Everything needed for a thoughtful daily mental wellness practice.</h3>
+                </div>
+                <div class="feature-grid">
+                    <article class="landing-card">
+                        <i class="fas fa-robot"></i>
+                        <h4>Structured self-reflection</h4>
+                        <p>Use journals, habits, and assessments together to understand how your days are changing.</p>
+                    </article>
+                    <article class="landing-card">
+                        <i class="fas fa-clipboard-check"></i>
+                        <h4>Structured screening</h4>
+                        <p>PHQ-9 and GAD-7 check-ins create a clearer starting point and track change over time.</p>
+                    </article>
+                    <article class="landing-card">
+                        <i class="fas fa-book-open"></i>
+                        <h4>Reflective journaling</h4>
+                        <p>Daily entries support emotional labeling and reflection.</p>
+                    </article>
+                    <article class="landing-card">
+                        <i class="fas fa-chart-line"></i>
+                        <h4>Progress insights</h4>
+                        <p>Dashboard trends connect mood, routine, and progress.</p>
+                    </article>
+                    <article class="landing-card">
+                        <i class="fas fa-bell"></i>
+                        <h4>Routine reminders</h4>
+                        <p>Simple reminders support follow-through on low-energy days.</p>
+                    </article>
+                    <article class="landing-card">
+                        <i class="fas fa-shield-heart"></i>
+                        <h4>Safer framing</h4>
+                        <p>Supportive by design, with clear boundaries around crisis care.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section id="landing-care" class="landing-section care-section">
+                <div class="section-heading">
+                    <p class="landing-kicker">Approach</p>
+                    <h3>A guided model instead of a pile of features.</h3>
+                </div>
+                <div class="care-layout">
+                    <article class="care-panel glass-panel">
+                        <h4>How people use Mindly</h4>
+                        <div class="journey-grid">
+                            <article class="journey-step">
+                                <span>01</span>
+                                <h4>Check in</h4>
+                                <p>Start with a quick journal or assessment when you cannot yet explain what feels off.</p>
+                            </article>
+                            <article class="journey-step">
+                                <span>02</span>
+                                <h4>Spot patterns</h4>
+                                <p>See how mood, habits, and difficult periods connect.</p>
+                            </article>
+                            <article class="journey-step">
+                                <span>03</span>
+                                <h4>Get support</h4>
+                                <p>Choose the next small step instead of spiraling.</p>
+                            </article>
+                        </div>
+                    </article>
+                    <article class="care-principles glass-panel">
+                        <h4>Core principles</h4>
+                        <ul class="principles-list">
+                            <li><strong>Low pressure:</strong> begin without needing to explain everything at once.</li>
+                            <li><strong>Pattern-first:</strong> repeated signals matter more than one dramatic day.</li>
+                            <li><strong>Actionable:</strong> every area should lead to one clear next step.</li>
+                            <li><strong>Bounded:</strong> this supports reflection and routine, not emergency intervention.</li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="landing-section pricing-band">
+                <div class="section-heading">
+                    <p class="landing-kicker">Our standard charges</p>
+                    <h3>Choose the support format that fits your needs best.</h3>
+                </div>
+                <div class="booking-shell">
+                    <div class="booking-pricing-grid">
+                        <article class="pricing-card therapy-card float-card glass-panel">
+                            <p class="pricing-label">Counselling Psychologist</p>
+                            <h4>Therapy</h4>
+                            <div class="pricing-value">₹2300<span>/session</span></div>
+                            <p>Ideal for anxiety, stress, low mood, emotional overwhelm, life transitions, and regular talk-based support.</p>
+                            <button class="landing-outline-btn" type="button" onclick="focusAuth('login')">Login to Book</button>
+                        </article>
+                        <article class="pricing-card diagnosis-card float-card glass-panel featured">
+                            <p class="pricing-label">Clinical Psychologist</p>
+                            <h4>Diagnosis</h4>
+                            <div class="pricing-value">₹2700<span>/session</span></div>
+                            <p>Best when you need a deeper clinical evaluation, diagnostic clarity, or structured expert assessment.</p>
+                            <button class="landing-outline-btn" type="button" onclick="focusAuth('login')">Login to Book</button>
+                        </article>
+                    </div>
+                    <div class="pricing-summary glass-panel">
+                        <p class="pricing-label">Also available</p>
+                        <h4>Couple's Counselling</h4>
+                        <div class="pricing-value">₹2500<span>/session</span></div>
+                        <p>Designed for couples who want a guided space to work through conflict, communication, and reconnection.</p>
+                        <button class="landing-outline-btn" type="button" onclick="focusAuth('login')">Login to Book</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="landing-section">
+                <div class="section-heading">
+                    <p class="landing-kicker">Why people choose Mindly</p>
+                    <h3>A cleaner support journey with clearer next steps.</h3>
+                </div>
+                <div class="testimonial-grid">
+                    <article class="quote-card glass-panel">
+                        <p>Therapy, diagnosis, and couple's counselling are presented clearly, so visitors do not have to guess what to book.</p>
+                        <span>Clear service selection</span>
+                    </article>
+                    <article class="quote-card glass-panel">
+                        <p>The booking form asks only for the details that help match the request, instead of overwhelming people with too many choices.</p>
+                        <span>Lower-friction intake</span>
+                    </article>
+                    <article class="quote-card glass-panel">
+                        <p>The layout stays focused on understanding the service and submitting a booking request.</p>
+                        <span>Cleaner user flow</span>
+                    </article>
+                </div>
+            </section>
+
+            <section id="landing-faq" class="landing-section">
+                <div class="section-heading">
+                    <p class="landing-kicker">Common questions</p>
+                    <h3>Important answers before sign-up.</h3>
+                </div>
+                <div class="faq-grid">
+                    <article class="faq-card glass-panel">
+                        <h4>Is Mindly a replacement for therapy?</h4>
+                        <p>No. Mindly supports reflection and booking, but it is not a substitute for licensed therapy or emergency care.</p>
+                    </article>
+                    <article class="faq-card glass-panel">
+                        <h4>What can I do after creating an account?</h4>
+                        <p>You can complete screening tools, journal, track habits, and view mood and consistency trends.</p>
+                    </article>
+                    <article class="faq-card glass-panel">
+                        <h4>Is this useful even if I am not in crisis?</h4>
+                        <p>Yes. It is designed for everyday self-awareness, emotional regulation, and noticing patterns before they become harder to manage.</p>
+                    </article>
+                    <article class="faq-card glass-panel">
+                        <h4>What happens if a message sounds high-risk?</h4>
+                        <p>Mindly encourages immediate help-seeking. In India, contact local emergency services, a nearby hospital, or trusted crisis support right away.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section id="landing-contact" class="landing-section contact-band glass-panel">
+                <div>
+                    <p class="landing-kicker">Contact</p>
+                    <h3>Need support or have a question?</h3>
+                    <p class="text-white/70 max-w-xl">Reach out for booking questions, support, or product feedback.</p>
+                </div>
+                <div class="contact-grid">
+                    <article class="contact-card">
+                        <span>Email</span>
+                        <strong><a href="mailto:susmithaponnam21@gmail.com">susmithaponnam21@gmail.com</a></strong>
+                    </article>
+                    <article class="contact-card">
+                        <span>Availability</span>
+                        <strong>Self-guided, available anytime</strong>
+                    </article>
+                    <article class="contact-card">
+                        <span>Safety note</span>
+                        <strong>For emergencies in India, contact local emergency or crisis support</strong>
+                    </article>
+                </div>
+            </section>
+
+            <section class="landing-footer-cta glass-panel">
+                <div>
+                    <p class="landing-kicker">Ready to begin</p>
+                    <h3>Start with one clear step today.</h3>
+                    <p class="text-white/70 max-w-2xl">Create an account to begin journaling, complete a structured check-in, and build a steadier picture of how you are doing.</p>
+                </div>
+                <div class="hero-actions">
+                    <button class="glow-btn px-6 py-3 rounded-xl" onclick="focusAuth('signup')">Start with Mindly</button>
+                    <button class="landing-outline-btn" onclick="focusAuth('login')">I already have an account</button>
+                </div>
+            </section>
+
+            <footer class="landing-footer">
+                <div>
+                    <h4>Mindly</h4>
+                    <p class="text-white/60 max-w-md">A self-guided mental wellness product for reflection, structure, and better daily support.</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#landing-care">Approach</a>
+                    <a href="#landing-contact">Contact</a>
+                    <a href="#landing-faq">FAQ</a>
+                </div>
+                <div class="footer-links footer-meta">
+                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/terms">Terms of Use</a>
+                    <span>Not emergency care</span>
+                </div>
+            </footer>
+        </section>
+
+        <!-- Auth View: 3D Flip Card -->
+        <div id="auth-view" class="flip-container z-50 relative mt-8">
+            <div class="text-center mb-8 animate-float">
+                <h1 class="text-5xl font-extrabold text-white mb-2">🧠 <span class="text-gradient">Mindly</span></h1>
+                <p class="text-gray-400">Your Mental Wellness Companion</p>
+            </div>
+
+            <div class="flipper" id="flipper">
+                <!-- FRONT: Login -->
+                <div class="front glass-panel p-8 flex flex-col justify-center">
+                    <h2 class="text-2xl font-bold mb-6 text-center">Welcome Back</h2>
+                    <form id="login-form" class="space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Username</label>
+                            <input type="text" id="login-username" required class="glow-input w-full p-3 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Password</label>
+                            <input type="password" id="login-password" required class="glow-input w-full p-3 rounded-lg">
+                        </div>
+                        <button type="submit" class="glow-btn w-full p-3 rounded-lg mt-4">Login</button>
+                        <p id="login-error" class="text-red-400 text-sm text-center hidden"></p>
+                    </form>
+                    <div class="mt-8 text-center text-sm text-gray-400">
+                        Don't have an account? 
+                        <button onclick="toggleCard()" class="text-neon-blue hover:underline ml-1">Create one</button>
+                    </div>
+                </div>
+
+                <!-- BACK: Signup -->
+                <div class="back glass-panel p-8 flex flex-col justify-center">
+                    <h2 class="text-2xl font-bold mb-6 text-center">Create Account</h2>
+                    <form id="signup-form" class="space-y-3">
+                        <div>
+                            <input type="text" id="signup-name" placeholder="Full Name" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <input type="text" id="signup-username" placeholder="Username" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <input type="email" id="signup-email" placeholder="Email Address" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <input type="password" id="signup-password" placeholder="Password" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Date of Birth</label>
+                            <input type="date" id="signup-dob" required class="glow-input w-full p-2.5 rounded-lg text-sm" min="1950-01-01" max="2018-12-31">
+                        </div>
+                        <button type="submit" class="glow-btn w-full p-3 rounded-lg mt-2">Sign Up</button>
+                        <p id="signup-error" class="text-red-400 text-sm text-center hidden"></p>
+                    </form>
+                    <div class="mt-4 text-center text-sm text-gray-400">
+                        Already registered? 
+                        <button onclick="toggleCard()" class="text-neon-purple hover:underline ml-1">Return to Login</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard View -->
+    <div id="main-view" class="hidden relative z-10 w-full h-full min-h-screen flex flex-col">
+        <!-- Top Navigation -->
+        <header class="glass-panel rounded-none border-t-0 border-x-0 p-4 flex justify-between items-center z-40">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="text-2xl text-white hover:text-neon-blue focus:outline-none lg:hidden">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="text-2xl font-extrabold text-white">🧠 <span class="text-gradient">Mindly</span></h1>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <button id="theme-toggle" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all focus:outline-none" title="Toggle theme">
+                        <i class="fas fa-moon text-neon-blue"></i>
+                    </button>
+                    <button onclick="switchView('profile')" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all focus:outline-none">
+                        <i class="fas fa-user text-neon-blue"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden relative">
+            <!-- Sidebar -->
+            <div id="sidebar" class="w-64 glass-panel border-y-0 border-l-0 rounded-none p-6 flex flex-col sidebar-closed lg:sidebar-open !z-50 bg-[#141423]">
+                <button onclick="toggleSidebar()" class="absolute top-4 right-4 text-gray-400 hover:text-white lg:hidden">
+                    <i class="fas fa-times"></i>
+                </button>
+                <nav class="flex-1 space-y-2 mt-8 lg:mt-0">
+                    <a href="#" onclick="switchView('dashboard')" class="nav-link block p-3 rounded-lg bg-white/5 border border-white/10 hover:shadow-neon-blue transition-all active-nav"><i class="fas fa-home w-6"></i> Home</a>
+                    <a href="#" onclick="switchView('assessment')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-brain w-6"></i> Mental Assessment</a>
+                    <a href="#" onclick="switchView('journal')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-book w-6"></i> Journal</a>
+                    <a href="#" onclick="switchView('habits')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-check-square w-6"></i> Habit Tracker</a>
+                    <a href="#" onclick="switchView('reminders')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-bell w-6"></i> Reminders</a>
+                    <a href="#" onclick="switchView('recommendations')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-lightbulb w-6"></i> Recommendations</a>
+                    <a href="#" onclick="switchView('booking')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-calendar-check w-6"></i> Booking</a>
+                    <a href="#" onclick="switchView('contact')" class="nav-link block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-400"><i class="fas fa-life-ring w-6"></i> Contact & Support</a>
+                </nav>
+                <div class="mt-auto border-t border-white/10 pt-4 text-center">
+                    <span id="user-display-name" class="block text-sm font-bold text-gray-300 mb-1"></span>
+                    <button id="logout-btn" class="text-red-400 hover:text-red-300 text-sm uppercase tracking-wider border border-red-500/20 rounded px-4 py-2 hover:bg-red-500/10 transition-all w-full"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 p-6 lg:p-10 overflow-y-auto w-full">
+                <div id="view-dashboard" class="view-section active">
+                    <header class="mb-10 animate-float" style="animation-delay: 0.2s">
+                        <h1 class="text-4xl font-extrabold drop-shadow-lg">Hi <span id="dash-greeting-name" class="text-gradient"></span> 👋</h1>
+                        <p class="text-gray-400 mt-2">Here is your daily mental health and lifestyle summary.</p>
+                    </header>
+                    <div class="dashboard-grid">
+                        <div class="stat-card glass-panel group">
+                            <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-4">Latest Risk Level</h3>
+                            <div id="dash-risk" class="text-5xl font-bold text-green-400 drop-shadow-[0_0_10px_rgba(74,222,128,0.5)] group-hover:scale-110 transition-transform">LOW</div>
+                        </div>
+                        <div class="stat-card glass-panel group">
+                            <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-4">Habit Streak</h3>
+                            <div class="text-5xl font-bold text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)] group-hover:scale-110 transition-transform">
+                                🔥 <span id="dash-streak">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel group">
+                            <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-4">Completed Today</h3>
+                            <div class="text-5xl font-bold text-neon-blue drop-shadow-[0_0_10px_rgba(0,243,255,0.5)] group-hover:scale-110 transition-transform">
+                                <span id="dash-completed">0</span> / <span id="dash-total">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-6 mt-10">
+                        <div class="glass-panel p-8">
+                            <div class="mb-6 border-b border-white/10 pb-4">
+                                <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-2">Wellness Snapshot</h3>
+                                <p class="text-sm text-gray-400">A quick summary from assessment risk, journaling signals, and habit consistency.</p>
+                            </div>
+                            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                                <div>
+                                    <p id="dash-snapshot-label" class="text-4xl font-extrabold text-gradient">Getting Started</p>
+                                    <p id="dash-snapshot-desc" class="text-sm text-gray-300 mt-3 max-w-2xl">Add a journal entry, complete habits, or take an assessment to build your snapshot.</p>
+                                </div>
+                                <div class="rounded-2xl bg-black/20 border border-white/10 px-5 py-4 text-center min-w-[150px]">
+                                    <p class="text-xs uppercase tracking-[0.2em] text-gray-400 mb-2">Recent Mood</p>
+                                    <p id="dash-recent-mood" class="text-2xl font-bold text-neon-blue">Not tracked</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-panel p-8">
+                            <div class="mb-6 border-b border-white/10 pb-4">
+                                <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-2">Today's Focus</h3>
+                                <p class="text-sm text-gray-400">One useful next step based on your current data.</p>
+                            </div>
+                            <p id="dash-focus-title" class="text-2xl font-bold mb-3">Start with a check-in</p>
+                            <p id="dash-focus-desc" class="text-sm text-gray-300 mb-6">Write one journal entry or mark one habit today so Mindly can guide you better.</p>
+                            <button id="dash-focus-btn" type="button" onclick="switchView('journal')" class="glow-btn px-5 py-3 rounded-xl text-sm">Open Journal</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                        <div class="glass-panel p-5">
+                            <h3 class="text-gray-400 text-xs uppercase tracking-widest mb-2">Best Day</h3>
+                            <p id="dash-best-day" class="text-sm text-white">Keep tracking to unlock your best day insight.</p>
+                        </div>
+                        <div class="glass-panel p-5">
+                            <h3 class="text-gray-400 text-xs uppercase tracking-widest mb-2">Weak Time Window</h3>
+                            <p id="dash-time-pattern" class="text-sm text-white">Track habits consistently to see timing insights.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-assessment" class="view-section max-w-4xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-2">Mental Health Assessment</h2>
+                    <p class="text-gray-400 mb-8">Complete the PHQ-9 and GAD-7 screening below. All answers are confidential and used only for personalized support inside Mindly.</p>
+                    <div class="glass-panel p-6 mb-6">
+                        <form id="assessment-form">
+                            <div id="assessment-questions" class="space-y-4 mb-6 max-h-[60vh] overflow-y-auto pr-4"></div>
+                            <button type="submit" id="assessment-submit" class="glow-btn w-full p-3 rounded-lg opacity-50 cursor-not-allowed" disabled>Submit Assessment</button>
+                        </form>
+                    </div>
+                    <div id="assessment-result" class="hidden glass-panel p-8 text-center animate-float">
+                        <h3 class="text-gray-400 uppercase tracking-widest mb-2">Your Risk Level</h3>
+                        <div id="assessment-risk-disp" class="text-5xl font-bold text-white mb-2"></div>
+                        <p id="assessment-score-disp" class="text-gray-300"></p>
+                        <button type="button" onclick="resetAssessment()" class="glow-btn px-6 py-3 rounded-xl mt-6">Try Again</button>
+                    </div>
+                </div>
+
+                <div id="view-journal" class="view-section">
+                    <h2 class="text-3xl font-bold mb-6">Journal</h2>
+                    <div class="flex flex-col lg:flex-row gap-8">
+                        <div class="lg:w-1/3 glass-panel p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <button onclick="changeMonth(-1)" class="hover:text-neon-blue"><i class="fas fa-chevron-left"></i></button>
+                                <h3 id="calendar-month-year" class="font-bold text-xl">Month 2026</h3>
+                                <button onclick="changeMonth(1)" class="hover:text-neon-blue"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                            <div class="calendar-grid text-center text-xs text-gray-400 mb-2">
+                                <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+                            </div>
+                            <div id="calendar-days" class="calendar-grid text-center"></div>
+                        </div>
+                        <div class="lg:w-2/3 glass-panel p-6 relative">
+                            <h3 id="journal-date-header" class="text-xl font-bold mb-4 border-b border-white/10 pb-2">Select a date</h3>
+                            <form id="journal-form" class="hidden space-y-4">
+                                <input type="hidden" id="journal-date-input">
+                                <div id="journal-feedback" class="hidden rounded-lg px-4 py-3 text-sm"></div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Mood Detection</label>
+                                    <div class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-gray-300">
+                                        Your mood will be detected automatically from your journal entry.
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Entry</label>
+                                    <textarea id="journal-text" rows="6" class="glow-input w-full p-3 rounded-lg" placeholder="Write your thoughts..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1">Attachments (Up to 3 images)</label>
+                                    <input type="file" id="journal-img1" accept="image/*" class="text-sm text-gray-400 mb-2 block file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+                                    <input type="file" id="journal-img2" accept="image/*" class="text-sm text-gray-400 mb-2 block file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+                                    <input type="file" id="journal-img3" accept="image/*" class="text-sm text-gray-400 block file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+                                </div>
+                                <p class="text-xs text-gray-500">Saved images stay attached unless you choose new files here.</p>
+                                <div id="journal-images-preview" class="flex gap-2 mt-2"></div>
+                                <button type="submit" class="glow-btn px-6 py-2 rounded-lg">Save Entry</button>
+                            </form>
+                            <div id="journal-read" class="hidden">
+                                <p id="read-emotion" class="text-sm text-neon-blue mb-4"></p>
+                                <p id="read-text" class="text-gray-300 whitespace-pre-wrap mb-4"></p>
+                                <div id="read-images" class="flex gap-4 overflow-x-auto"></div>
+                                <button onclick="editJournal()" class="mt-4 text-neon-purple hover:underline text-sm"><i class="fas fa-edit"></i> Edit Entry</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6 mt-8">
+                        <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between mb-5">
+                            <div>
+                                <h3 class="text-2xl font-bold">Monthly Mood Graph</h3>
+                                <p class="text-sm text-gray-400">Track how Mindly's detected journal moods changed across every date in the month.</p>
+                            </div>
+                            <p id="journal-mood-month-label" class="text-xs uppercase tracking-[0.18em] text-gray-400"></p>
+                        </div>
+                        <div class="relative h-[420px] rounded-2xl bg-black/20 p-4 overflow-x-auto">
+                            <div class="min-w-[980px] h-full">
+                                <canvas id="journal-mood-chart" class="w-full h-full"></canvas>
+                            </div>
+                            <div id="journal-mood-empty" class="hidden absolute inset-0 flex items-center justify-center text-center text-sm text-gray-400 px-4">
+                                Add journal entries this month to see your mood graph.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-habits" class="view-section">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold">Habit Tracker</h2>
+                        <button onclick="openModal('habit-modal')" class="glow-btn px-4 py-2 rounded-lg text-sm"><i class="fas fa-plus"></i> Add Habit</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="glass-panel p-6 min-w-0 overflow-hidden">
+                            <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-4">Weekly Performance</h3>
+                            <div id="weekly-habit-charts"></div>
+                        </div>
+                        <div class="glass-panel p-6 min-w-0 overflow-hidden">
+                            <h3 class="text-gray-400 text-sm uppercase tracking-widest mb-4">Monthly Performance</h3>
+                            <div id="monthly-habit-charts"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-6 overflow-x-auto">
+                        <div id="habit-grid-header" class="habit-grid font-bold text-gray-400 text-sm mb-4 border-b border-white/10 pb-2"></div>
+                        <div id="habits-list" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <div id="view-reminders" class="view-section max-w-3xl mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold">Reminders</h2>
+                        <button onclick="openModal('reminder-modal')" class="glow-btn px-4 py-2 rounded-lg text-sm"><i class="fas fa-plus"></i> New Reminder</button>
+                    </div>
+                    <div class="glass-panel p-6">
+                        <div id="reminders-list" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <div id="view-profile" class="view-section max-w-md mx-auto">
+                    <h2 class="text-3xl font-bold mb-6 text-center">Profile</h2>
+                    <div class="glass-panel p-8">
+                        <form id="profile-form" class="space-y-4">
+                            <div><label class="text-xs text-gray-400">Full Name</label><input type="text" id="prof-name" class="glow-input w-full p-2 rounded"></div>
+                            <div><label class="text-xs text-gray-400">Username</label><input type="text" id="prof-username" class="glow-input w-full p-2 rounded"></div>
+                            <div><label class="text-xs text-gray-400">Email</label><input type="email" id="prof-email" class="glow-input w-full p-2 rounded"></div>
+                            <div><label class="text-xs text-gray-400">Date of Birth</label><input type="date" id="prof-dob" class="glow-input w-full p-2 rounded"></div>
+                            <button type="submit" class="glow-btn w-full p-3 rounded-lg mt-4">Save Changes</button>
+                            <p id="prof-msg" class="text-sm text-center mt-2"></p>
+                        </form>
+                    </div>
+                </div>
+                
+                <div id="view-recommendations" class="view-section max-w-3xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-6">Recommendations</h2>
+                    <div class="glass-panel p-8" id="rec-content">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="view-booking" class="view-section max-w-5xl mx-auto">
+                    <div class="text-center mb-10">
+                        <h2 class="text-4xl font-extrabold mb-2 drop-shadow-lg">Session <span class="text-gradient">Booking</span></h2>
+                        <p class="text-gray-400">Choose a service, explore Hyderabad-based professionals, and send a request directly to admin with your selected provider.</p>
+                    </div>
+
+                    <div class="space-y-8">
+                        <section class="glass-panel p-8">
+                            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between mb-8">
+                                <div>
+                                    <p class="pricing-label">Choose your support format</p>
+                                    <h3 class="text-3xl font-bold mt-2">Book by service, then pick the professional you want.</h3>
+                                    <p class="text-gray-300 mt-3 max-w-3xl">Each service below opens a curated list of Hyderabad-based professionals. Select a provider, review their address, and send the session request directly to admin.</p>
+                                </div>
+                                <div class="rounded-2xl border border-white/10 bg-black/20 px-5 py-4">
+                                    <p class="text-xs uppercase tracking-[0.22em] text-gray-400 mb-2">Booking flow</p>
+                                    <p class="text-sm text-gray-300">1. Choose service  2. Request provider  3. Submit details  4. Admin follows up</p>
+                                </div>
+                            </div>
+
+                            <div id="booking-service-cards" class="grid gap-5 lg:grid-cols-3">
+                                <article class="pricing-card therapy-card float-card glass-panel border border-white/10 p-6">
+                                    <p class="pricing-label">Counselling Psychologist</p>
+                                    <h4 class="text-2xl font-bold mt-2">Therapy</h4>
+                                    <div class="pricing-value mt-3">₹2300<span>/session</span></div>
+                                    <p class="text-sm text-gray-300 mt-4">For stress, anxiety, overwhelm, life transitions, emotional processing, and regular talk-based support.</p>
+                                    <button type="button" class="glow-btn mt-6 px-5 py-3 rounded-xl w-full" onclick="openBookingCatalogue('Therapy')">Book Now</button>
+                                </article>
+                                <article class="pricing-card diagnosis-card float-card glass-panel border border-white/10 p-6">
+                                    <p class="pricing-label">Clinical Psychologist</p>
+                                    <h4 class="text-2xl font-bold mt-2">Diagnosis</h4>
+                                    <div class="pricing-value mt-3">₹2700<span>/session</span></div>
+                                    <p class="text-sm text-gray-300 mt-4">For diagnostic clarity, deeper clinical evaluation, structured assessment, and case formulation.</p>
+                                    <button type="button" class="glow-btn mt-6 px-5 py-3 rounded-xl w-full" onclick="openBookingCatalogue('Diagnosis')">Book Now</button>
+                                </article>
+                                <article class="pricing-card therapy-card float-card glass-panel border border-white/10 p-6">
+                                    <p class="pricing-label">Relationship Specialist</p>
+                                    <h4 class="text-2xl font-bold mt-2">Couple's Counselling</h4>
+                                    <div class="pricing-value mt-3">₹2500<span>/session</span></div>
+                                    <p class="text-sm text-gray-300 mt-4">For communication repair, conflict navigation, rebuilding trust, and relationship skill-building.</p>
+                                    <button type="button" class="glow-btn mt-6 px-5 py-3 rounded-xl w-full" onclick="openBookingCatalogue(`Couple's Counselling`)">Book Now</button>
+                                </article>
+                            </div>
+                        </section>
+
+                        <section id="booking-provider-section" class="glass-panel p-8 hidden">
+                            <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between mb-8">
+                                <div>
+                                    <p class="pricing-label">Provider Directory</p>
+                                    <h3 id="booking-provider-title" class="text-3xl font-bold mt-2">Therapy professionals in Hyderabad</h3>
+                                    <p id="booking-provider-subtitle" class="text-sm text-gray-300 mt-3">Choose a provider to open the request form with their details already selected.</p>
+                                </div>
+                                <button type="button" class="landing-outline-btn" onclick="scrollToBookingTop()">Back to services</button>
+                            </div>
+                            <div id="booking-provider-grid" class="grid gap-5 md:grid-cols-2 xl:grid-cols-3"></div>
+                        </section>
+
+                        <section class="grid gap-8 xl:grid-cols-[1.08fr_0.92fr]">
+                            <article class="glass-panel p-8">
+                                <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-6">
+                                    <div>
+                                        <p class="pricing-label">Hyderabad Locations</p>
+                                        <h3 class="text-3xl font-bold mt-2">Interactive map of therapy, diagnosis, and couple counselling clinics</h3>
+                                    </div>
+                                    <p class="text-sm text-gray-400 max-w-xs">Click any marker to open that clinic directly in Google Maps.</p>
+                                </div>
+                                <div id="booking-map" class="h-[460px] rounded-[1.8rem] overflow-hidden border border-white/10 bg-black/20"></div>
+                            </article>
+
+                            <article class="booking-form-card float-card glass-panel p-8" id="booking-request-panel">
+                                <div class="mb-6">
+                                    <p class="pricing-label">Request Session</p>
+                                    <h3 class="text-3xl font-bold mt-2">Send your request to admin</h3>
+                                    <p class="text-sm text-gray-300 mt-3">Pick any provider above, or choose a service first and we will attach the selected person and location to your booking request.</p>
+                                </div>
+
+                                <div id="booking-selected-provider" class="rounded-2xl border border-white/10 bg-black/20 p-5 mb-6">
+                                    <p class="text-xs uppercase tracking-[0.24em] text-gray-400 mb-2">Selected Provider</p>
+                                    <h4 id="booking-selected-name" class="text-xl font-bold">No provider selected yet</h4>
+                                    <p id="booking-selected-role" class="text-sm text-neon-blue mt-2">Choose a service, then click Request Session under a provider.</p>
+                                    <p id="booking-selected-address" class="text-sm text-gray-400 mt-2">The selected clinic address will appear here.</p>
+                                    <a id="booking-selected-maps" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex mt-3 text-neon-blue hover:underline">Open in Google Maps</a>
+                                </div>
+
+                                <form id="booking-form" class="booking-form space-y-5">
+                                    <div class="booking-grid">
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Full Name</label>
+                                            <input type="text" id="booking-name" required class="glow-input w-full p-3 rounded-lg">
+                                        </div>
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Email</label>
+                                            <input type="email" id="booking-email" required class="glow-input w-full p-3 rounded-lg">
+                                        </div>
+                                        <div class="md:col-span-2">
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Phone Number</label>
+                                            <input type="tel" id="booking-phone" required class="glow-input w-full p-3 rounded-lg" placeholder="+91 98765 43210">
+                                        </div>
+                                    </div>
+                                    <div class="booking-grid">
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Service</label>
+                                            <select id="booking-service" class="glow-input w-full p-3 rounded-lg bg-transparent">
+                                                <option value="Therapy">Therapy</option>
+                                                <option value="Diagnosis">Diagnosis</option>
+                                                <option value="Couple's Counselling">Couple's Counselling</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Preferred Mode</label>
+                                            <select id="booking-mode" class="glow-input w-full p-3 rounded-lg bg-transparent">
+                                                <option value="Visit Physically">Visit Physically</option>
+                                                <option value="Video Call">Video Call</option>
+                                                <option value="Audio Call">Audio Call</option>
+                                                <option value="No preference">No preference</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="booking-grid">
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">What do you need support with?</label>
+                                            <select id="booking-need" class="glow-input w-full p-3 rounded-lg bg-transparent">
+                                                <option value="Stress and anxiety">Stress and anxiety</option>
+                                                <option value="Low mood or emotional overwhelm">Low mood or emotional overwhelm</option>
+                                                <option value="Relationship concerns">Relationship concerns</option>
+                                                <option value="Need diagnostic clarity">Need diagnostic clarity</option>
+                                                <option value="Couple's support">Couple's support</option>
+                                                <option value="Not sure yet">Not sure yet</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Preferred Time</label>
+                                            <input type="text" id="booking-time" class="glow-input w-full p-3 rounded-lg" placeholder="Weekdays after 6 PM / weekends">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Notes</label>
+                                        <textarea id="booking-notes" rows="4" class="glow-input w-full p-3 rounded-lg" placeholder="Share what you want help with, what kind of session you prefer, and any availability details."></textarea>
+                                    </div>
+                                    <div class="booking-actions">
+                                        <button type="submit" class="glow-btn px-6 py-3 rounded-xl">Request Session</button>
+                                        <p id="booking-feedback" class="text-sm text-gray-300 hidden"></p>
+                                    </div>
+                                </form>
+                            </article>
+                        </section>
+                    </div>
+                </div>
+
+                <div id="view-contact" class="view-section max-w-5xl mx-auto">
+                    <div class="text-center mb-10">
+                        <h2 class="text-4xl font-extrabold mb-2 drop-shadow-lg">Contact & <span class="text-gradient">Support</span></h2>
+                        <p class="text-gray-400">Need professional guidance or have questions? We are here to help.</p>
+                    </div>
+
+                    <div class="flex flex-col lg:flex-row gap-8">
+                        <!-- Contact Info & Direct Links -->
+                        <div class="lg:w-1/3 flex flex-col gap-6">
+                            <div class="glass-panel p-6 flex flex-col items-center text-center group hover:scale-[1.02] transition-transform">
+                                <div class="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mb-4 text-green-400 group-hover:shadow-[0_0_15px_rgba(74,222,128,0.5)] transition-shadow">
+                                    <i class="fab fa-whatsapp text-3xl"></i>
+                                </div>
+                                <h3 class="font-bold text-xl mb-1">WhatsApp</h3>
+                                <p class="text-sm text-gray-400 mb-4">Chat with our support securely.</p>
+                                <a href="https://wa.me/918522981792?text=I%20want%20to%20book%20an%20online%20session" target="_blank" class="glow-btn bg-green-600/50 hover:bg-green-600 px-6 py-2 rounded-lg text-sm w-full">Message Us</a>
+                            </div>
+
+                            <div class="glass-panel p-6 flex flex-col items-center text-center group hover:scale-[1.02] transition-transform">
+                                <div class="w-16 h-16 rounded-full bg-neon-blue/20 flex items-center justify-center mb-4 text-neon-blue group-hover:shadow-[0_0_15px_rgba(0,243,255,0.5)] transition-shadow">
+                                    <i class="fas fa-phone text-3xl"></i>
+                                </div>
+                                <h3 class="font-bold text-xl mb-1">Phone Number</h3>
+                                <p class="text-sm text-gray-400 mb-4">Speak to a representative.</p>
+                                <a href="tel:+918522981792" class="glow-btn px-6 py-2 rounded-lg text-sm w-full">Call +91 8522981792</a>
+                            </div>
+                        </div>
+
+                        <!-- FAQ and Form -->
+                        <div class="lg:w-2/3 flex flex-col gap-6">
+                            
+                            <!-- Contact Form -->
+                            <div class="glass-panel p-8">
+                                <h3 class="text-2xl font-bold mb-6">Send us an Inquiry</h3>
+                                <form id="contact-form" class="space-y-4">
+                                    <div class="flex gap-4">
+                                        <div class="w-1/2">
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Name</label>
+                                            <input type="text" id="contact-name" required class="glow-input w-full p-3 rounded-lg text-sm">
+                                        </div>
+                                        <div class="w-1/2">
+                                            <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Email</label>
+                                            <input type="email" id="contact-email" required class="glow-input w-full p-3 rounded-lg text-sm">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1 uppercase tracking-wider">Message</label>
+                                        <textarea id="contact-message" required rows="5" class="glow-input w-full p-3 rounded-lg text-sm"></textarea>
+                                    </div>
+                                    <button type="submit" id="contact-submit-btn" class="glow-btn w-full p-3 rounded-lg flex justify-center items-center gap-2">
+                                        <span>Send Message</span> <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                    <div id="contact-feedback" class="hidden text-sm text-center mt-4 p-3 rounded-lg"></div>
+                                </form>
+                            </div>
+
+                            <!-- FAQ Section -->
+                            <div class="glass-panel p-8">
+                                <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="fas fa-question-circle text-neon-purple"></i> Frequently Asked Questions</h3>
+                                <div class="space-y-4">
+                                    <div class="border border-white/10 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors">
+                                        <h4 class="font-bold text-lg mb-1">What kind of professional support is offered?</h4>
+                                        <p class="text-sm text-gray-400">We connect you with qualified professional therapists offering non-judgmental, confidential therapy sessions ranging from diagnosis to couple's counselling.</p>
+                                    </div>
+                                    <div class="border border-white/10 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors">
+                                        <h4 class="font-bold text-lg mb-1">How can I book an online session?</h4>
+                                        <p class="text-sm text-gray-400">You can use the WhatsApp link to chat and easily schedule an online counselling session with our qualified therapists.</p>
+                                    </div>
+                                    <div class="border border-white/10 rounded-lg p-4 bg-white/5 hover:bg-white/10 transition-colors">
+                                        <h4 class="font-bold text-lg mb-1">Are my details and assessments confidential?</h4>
+                                        <p class="text-sm text-gray-400">Absolutely. Your journals, daily moods, and messages are securely stored and completely confidential between you and the platform.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Habit Modal -->
+    <div id="habit-modal" class="hidden fixed inset-0 z-[100] bg-black/60 flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel p-6 max-w-md w-full relative">
+            <button onclick="closeModal('habit-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            <h3 class="text-xl font-bold mb-4">Add New Habit</h3>
+            <form id="add-habit-form" class="space-y-3">
+                <input type="text" id="hab-name" placeholder="Habit Name" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                
+                <div class="flex gap-2">
+                    <div class="w-1/2">
+                        <label class="text-xs text-gray-400">Frequency</label>
+                        <select id="hab-freq" class="glow-input w-full p-2.5 rounded-lg text-sm bg-gray-900 border-gray-700">
+                            <option value="Daily">Daily</option>
+                            <option value="Weekly">Weekly</option>
+                        </select>
+                    </div>
+                    <div class="w-1/2">
+                        <label class="text-xs text-gray-400">Time of Day</label>
+                        <select id="hab-tod" class="glow-input w-full p-2.5 rounded-lg text-sm bg-gray-900 border-gray-700">
+                            <option value="Morning">Morning</option>
+                            <option value="Afternoon">Afternoon</option>
+                            <option value="Evening">Evening</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <input type="text" id="hab-goal" placeholder="Goal (e.g., 1 time/day)" class="glow-input w-full p-2.5 rounded-lg text-sm">
+                
+                <div class="flex gap-2">
+                    <div class="w-1/2">
+                        <label class="text-xs text-gray-400">Start Date</label>
+                        <input type="date" id="hab-start" required class="glow-input w-full p-2.5 rounded-lg text-sm">
+                    </div>
+                    <div class="w-1/2">
+                        <label class="text-xs text-gray-400">Reminder Time</label>
+                        <input type="time" id="hab-time" class="glow-input w-full p-2.5 rounded-lg text-sm">
+                    </div>
+                </div>
+                <div id="habit-form-feedback" class="hidden rounded-lg px-3 py-2 text-sm"></div>
+                <button type="submit" class="glow-btn w-full p-3 rounded-lg mt-4">Save Habit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Reminder Modal -->
+    <div id="reminder-modal" class="hidden fixed inset-0 z-[100] bg-black/60 flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel p-6 max-w-sm w-full relative">
+            <button onclick="closeModal('reminder-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            <h3 class="text-xl font-bold mb-4">Add Reminder</h3>
+            <form id="add-reminder-form" class="space-y-4">
+                <input type="text" id="rem-title" placeholder="Reminder Title" required class="glow-input w-full p-3 rounded-lg text-sm">
+                <input type="date" id="rem-date" required class="glow-input w-full p-3 rounded-lg text-sm">
+                <input type="time" id="rem-time" required class="glow-input w-full p-3 rounded-lg text-sm">
+                <button type="submit" class="glow-btn w-full p-3 rounded-lg">Save Reminder</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Details Modal for Habit -->
+    <div id="habit-detail-modal" class="hidden fixed inset-0 z-[100] bg-black/60 flex items-center justify-center backdrop-blur-sm">
+        <div class="glass-panel p-6 max-w-lg w-full relative h-[80vh] overflow-y-auto">
+            <button onclick="closeModal('habit-detail-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            <h3 class="text-2xl font-bold mb-2 flex items-center gap-2"><i class="fas fa-star text-neon-blue"></i> <span id="dh-name">Habit</span></h3>
+            <div class="bg-white/5 p-4 rounded-lg flex items-center justify-between mb-4">
+                <span class="text-gray-400 uppercase tracking-wider text-sm">Current Streak</span>
+                <span class="text-3xl font-bold text-orange-400">🔥 <span id="dh-streak"></span></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center mb-6">
+                <div class="glass-panel p-2 rounded"><div class="text-green-400 font-bold" id="dh-comp"></div><div class="text-xs text-gray-400">Completed</div></div>
+                <div class="glass-panel p-2 rounded"><div class="text-gray-400 font-bold" id="dh-skip"></div><div class="text-xs text-gray-400">Skipped</div></div>
+                <div class="glass-panel p-2 rounded"><div class="text-red-400 font-bold" id="dh-fail"></div><div class="text-xs text-gray-400">Failed</div></div>
+            </div>
+            <p class="text-sm text-gray-400 mb-2">Yearly Heatmap (Mocked visual representation)</p>
+            <div class="glass-panel h-24 mb-4 opacity-50 flex flex-wrap gap-1 p-2" title="Heatmap representation">
+                <!-- Mock squares -->
+            </div>
+            <button class="w-full text-red-400 border border-red-500/20 p-2 rounded mt-4 hover:bg-red-500/10" id="btn-del-habit"><i class="fas fa-trash"></i> Delete Habit</button>
+        </div>
+    </div>
+
+    <div id="journal-image-modal" class="hidden fixed inset-0 z-[120] bg-black/80 p-4 flex items-center justify-center backdrop-blur-sm" onclick="closeJournalImage(event)">
+        <button type="button" onclick="closeJournalImage()" class="absolute top-5 right-6 text-white/80 hover:text-white text-3xl">&times;</button>
+        <img id="journal-image-modal-img" src="" alt="Expanded journal memory" class="max-h-[88vh] max-w-[92vw] rounded-2xl shadow-2xl object-contain">
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{{ url_for('static', filename='js/app.js', v=app_js_version) }}"></script>
+</body>
+</html>

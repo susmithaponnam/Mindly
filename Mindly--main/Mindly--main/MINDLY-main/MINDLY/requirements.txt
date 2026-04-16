@@ -1,0 +1,7 @@
+Flask
+gunicorn
+bcrypt
+pymongo
+textblob
+scikit-learn
+joblib
